@@ -1,11 +1,52 @@
+
+
 const User = require("../models/User");
 const PendingUser = require("../models/PendingUser");
 const bcrypt = require("bcrypt");
+const crypto = require('crypto');
 const jwt = require("jsonwebtoken");
 const config = require("../config/config");
 const { catchAsync, AppError } = require("../middlewares/errorHandler.middleware");
 const emailService = require("../services/email.service");
 const otpService = require("../services/otp.service");
+
+// ================== RESET PASSWORD ==================
+exports.resetPassword = catchAsync(async (req, res, next) => {
+  const { email, token, password } = req.body;
+  if (!email || !token || !password) return next(new AppError('Thiếu thông tin', 400));
+  const user = await User.findOne({ email, resetPasswordToken: token, resetPasswordExpires: { $gt: Date.now() } }).select('+password');
+  if (!user) return next(new AppError('Token không hợp lệ hoặc đã hết hạn', 400));
+
+  // Đặt lại mật khẩu mới
+  const salt = await bcrypt.genSalt(12);
+  user.password = await bcrypt.hash(password, salt);
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+
+  res.json({ message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.' });
+});
+
+// ================== FORGOT PASSWORD ==================
+exports.forgotPassword = catchAsync(async (req, res, next) => {
+  const { email } = req.body;
+  if (!email) return next(new AppError('Vui lòng nhập email', 400));
+  const user = await User.findOne({ email });
+  if (!user) return next(new AppError('Email không tồn tại', 404));
+
+  // Tạo token reset password
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const resetTokenExpire = Date.now() + 1000 * 60 * 15; // 15 phút
+  user.resetPasswordToken = resetToken;
+  user.resetPasswordExpires = resetTokenExpire;
+  await user.save();
+
+  // Gửi email
+  const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+  await emailService.sendResetPassword({ email, name: user.name, resetUrl });
+
+  res.json({ message: 'Đã gửi email đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.' });
+});
 
 // ================== REGISTER ==================
 exports.register = catchAsync(async (req, res, next) => {

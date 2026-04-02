@@ -16,6 +16,10 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  outOfStockAt: {
+    type: Date,
+    default: null
+  },
   averageRating: {
     type: Number,
     default: 0,

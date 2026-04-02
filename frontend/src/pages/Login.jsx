@@ -123,6 +123,9 @@ function Login() {
             {errors.password && <span style={errorStyle}>⚠ {errors.password.message}</span>}
           </div>
 
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+            <a href="/forgot-password" style={{ color: '#667eea', fontSize: 13, textDecoration: 'none', fontWeight: 500 }}>Quên mật khẩu?</a>
+          </div>
           <button
             type="submit"
             disabled={loading}

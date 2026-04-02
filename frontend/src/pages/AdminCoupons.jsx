@@ -256,8 +256,10 @@ const AdminCoupons = () => {
           <div className="empty-state">Chưa có mã khuyến mãi nào</div>
         ) : (
           <div className="coupons-grid">
-            {coupons.map(coupon => (
-              <div key={coupon._id} className={`coupon-card ${!coupon.isActive ? 'inactive' : ''}`}>
+            {coupons
+              .filter(coupon => coupon.isActive && new Date(coupon.endDate).getTime() > Date.now())
+              .map(coupon => (
+                <div key={coupon._id} className={`coupon-card`}>
                 <div className="coupon-header">
                   <div className="coupon-code">{coupon.code}</div>
                   <span className={`status-badge ${coupon.isActive ? 'active' : 'inactive'}`}>
@@ -308,10 +310,12 @@ const AdminCoupons = () => {
 
                 <div className="coupon-actions">
                   <button className="btn-edit" onClick={() => handleEdit(coupon)}>
-                    ✏️ Sửa
+                    <span className="btn-icon" role="img" aria-label="edit">✏️</span>
+                    <span className="btn-text">Sửa</span>
                   </button>
                   <button className="btn-delete" onClick={() => handleDelete(coupon._id)}>
-                    🗑️ Xóa
+                    <span className="btn-icon" role="img" aria-label="delete">🗑️</span>
+                    <span className="btn-text">Xóa</span>
                   </button>
                 </div>
               </div>
